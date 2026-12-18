@@ -1,0 +1,7 @@
+{
+  "_comment": "ILLUSTRATIVE, REDACTED sample of the shape of data the SQLi could extract from shop_s15.customers. All values are masked. The real (synthetic lab) dump is intentionally NOT published in this repository.",
+  "rows": [
+    {"id": "1",  "full_name": "A****  R**",  "address": "** MG Road, Pune",      "phone": "98XXXXXX01", "email": "a****@example.in", "pan": "ABCP****A", "kyc_status": "Verified"},
+    {"id": "2",  "full_name": "V*****  S***", "address": "** Linking Rd, Mumbai",  "phone": "98XXXXXX02", "email": "v****@example.in", "pan": "ABCP****B", "kyc_status": "Verified"}
+  ]
+}

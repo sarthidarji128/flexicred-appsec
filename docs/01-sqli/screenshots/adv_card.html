@@ -1,0 +1,45 @@
+<!doctype html><html><head><meta charset="utf-8"><title>adv sqli</title><style>
+ *{box-sizing:border-box}body{margin:0;background:#0d1117;color:#c9d1d9;font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;padding:26px 30px}
+ .tag{background:#1f6feb;color:#fff;font-size:11px;padding:2px 8px;border-radius:10px;font-weight:700;font-family:system-ui}
+ h1{font-size:19px;color:#58a6ff;margin:8px 0 4px}
+ .n{color:#8b949e;font-size:13px;margin:0 0 16px;font-family:system-ui;max-width:1040px}
+ .grid{display:grid;grid-template-columns:1.05fr 1fr;gap:16px}
+ .card{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:13px 15px}
+ .lbl{color:#6e7681;text-transform:uppercase;font-size:10.5px;letter-spacing:.08em;margin:0 0 9px}
+ .row{display:flex;justify-content:space-between;padding:2.5px 0;border-bottom:1px solid #21262d}
+ .row:last-child{border:0}
+ .blk{color:#f85149;font-weight:700}.alw{color:#3fb950;font-weight:700}
+ .k{color:#d2a8ff}.v{color:#e6edf3}
+ .big{border-color:#f0883e}
+ .ip{color:#ffa657;font-weight:700;font-size:15px}
+ .pill{display:inline-block;background:#21262d;border:1px solid #30363d;border-radius:6px;padding:2px 7px;margin:2px 3px 0 0;color:#e6edf3}
+ .foot{color:#6e7681;font-family:system-ui;font-size:12px;margin-top:14px;max-width:1040px}
+ code{color:#79c0ff}
+</style></head><body>
+<div><span class="tag">Flexicred s15 · Loan app</span> <span style="color:#6e7681">GET /api/requests/search · error-based SQLi · auth: sarthi.darji8 (real account)</span></div>
+<h1>SQL Injection — WAF map, schema enumeration & internal-IP disclosure</h1>
+<p class="n">The injection reaches the DB through an nginx ModSecurity WAF. Below: which tokens the WAF lets through, the tables proven to exist, and internal network facts leaked from the database — the pivot the professor's note points to.</p>
+<div class="grid">
+  <div class="card"><p class="lbl">WAF keyword map (token → reaches DB?)</p><div id="waf"></div></div>
+  <div style="display:flex;flex-direction:column;gap:16px">
+    <div class="card"><p class="lbl">Tables proven to exist (error-based, via WAF)</p><div id="tbl"></div></div>
+    <div class="card big"><p class="lbl">Internal network disclosure (leaked via SQLi)</p>
+      <div class="row"><span class="k">DB @@bind_address</span><span class="ip" id="ip"></span></div>
+      <div class="row"><span class="k">DB @@hostname</span><span class="v" id="host"></span></div>
+      <div class="row"><span class="k">@@port</span><span class="v">3306</span></div>
+      <div class="row"><span class="k">OS / arch</span><span class="v">debian-linux-gnu · x86_64</span></div>
+      <div class="row"><span class="k">version</span><span class="v">10.11.19-MariaDB</span></div>
+      <div style="margin-top:9px"><span class="k">→ subnet</span> <span class="pill">172.16.20.0/24</span>
+        <span class="k">pivot:</span> <span class="pill">hosts record → direct backend → no WAF</span></div>
+    </div>
+  </div>
+</div>
+<p class="foot">Allowed tokens enable UNION/error-based extraction once the WAF is bypassed. <code>information_schema</code>, <code>UNION</code>, <code>database()</code>, <code>user()</code>, <code>sleep()</code> are blocked at the proxy only — a compensating control, not a fix. The leaked internal IP/hostname let an in-network tester map <code>s15.loan.flexicred.world</code> to the backend and reach it directly, defeating the WAF entirely.</p>
+<script>
+const WAF=[["@@version","a"],["version()","a"],["table_name","a"],["table_schema","a"],["SELECT","a"],["FROM","a"],["WHERE","a"],["GROUP_CONCAT","a"],["SUBSTRING","a"],["HEX","a"],["LIMIT","a"],["EXTRACTVALUE","a"],["UPDATEXML","a"],["0x7e","a"],["performance_schema","a"],["database()","b"],["schema()","b"],["current_user()","b"],["user()","b"],["information_schema","b"],["UNION","b"],["sleep()","b"]];
+document.getElementById("waf").innerHTML=WAF.map(([k,s])=>`<div class="row"><span class="k">${k}</span><span class="${s=='a'?'alw':'blk'}">${s=='a'?'allowed':'BLOCKED 403'}</span></div>`).join("");
+const T=[["loan_requests",57],["customers",25],["notifications",44],["accounts",26]];
+document.getElementById("tbl").innerHTML=T.map(([t,c])=>`<div class="row"><span class="k">${t}</span><span class="v">${c} rows</span></div>`).join("");
+document.getElementById("ip").textContent="172.16.20.31";
+document.getElementById("host").textContent="appdb.flexicred.internal";
+</script></body></html>
